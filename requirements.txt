@@ -1,0 +1,7 @@
+# 电商价格采集工具依赖
+httpx>=0.25.0
+beautifulsoup4>=4.12.0
+lxml>=4.9.0
+flask>=3.0.0
+flask-cors>=4.0.0
+pygments>=2.17.0

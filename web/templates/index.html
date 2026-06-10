@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电商价格采集与对比工具</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --bg-card-hover: #22222e;
+            --text-primary: #f0f0f5;
+            --text-secondary: #8888aa;
+            --text-muted: #555566;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --accent-secondary: #8b5cf6;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: rgba(255, 255, 255, 0.08);
+            --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(ellipse 80% 50% at 20% 40%, rgba(99, 102, 241, 0.15), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 60%, rgba(139, 92, 246, 0.1), transparent);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .logo-icon {
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 8px 32px var(--accent-glow);
+        }
+
+        h1 {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--text-primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 16px;
+            margin-top: 8px;
+        }
+
+        .search-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 32px;
+            box-shadow: var(--shadow);
+        }
+
+        .search-form {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            flex: 1;
+            min-width: 280px;
+            position: relative;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px 20px 16px 48px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 16px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .input-group::before {
+            content: '🔍';
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+        }
+
+        .platforms {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .platform-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .platform-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+
+        .platform-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .platform-btn:hover:not(.active) {
+            border-color: var(--accent);
+            color: var(--text-primary);
+        }
+
+        .search-btn {
+            padding: 16px 40px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px var(--accent-glow);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: var(--bg-card);
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+
+        .loading.active {
+            display: flex;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chart-container {
+            height: 300px;
+        }
+
+        .products-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sort-tabs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .sort-tab {
+            padding: 8px 16px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .sort-tab.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .products-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .products-table th {
+            text-align: left;
+            padding: 16px 20px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .products-table td {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        .products-table tr:hover {
+            background: var(--bg-card-hover);
+        }
+
+        .products-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .product-name {
+            font-weight: 500;
+            max-width: 300px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .price {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 500;
+            color: var(--danger);
+        }
+
+        .original-price {
+            text-decoration: line-through;
+            color: var(--text-muted);
+            font-size: 13px;
+            margin-left: 8px;
+        }
+
+        .sales {
+            color: var(--text-secondary);
+        }
+
+        .store-name {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .platform-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .platform-tag.jd { background: #e1251b; color: white; }
+        .platform-tag.taobao { background: #ff5000; color: white; }
+        .platform-tag.pinduoduo { background: #fcoo21; color: #d03018; }
+
+        .rating {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .star {
+            color: #fbbf24;
+        }
+
+        .value-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            background: linear-gradient(135deg, var(--success), #16a34a);
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            color: white;
+        }
+
+        .product-link {
+            color: var(--accent);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .product-link:hover {
+            color: var(--accent-secondary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 80px 40px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .empty-title {
+            font-size: 20px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--danger);
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: var(--danger);
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px 16px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .products-table {
+                font-size: 14px;
+            }
+
+            .products-table th,
+            .products-table td {
+                padding: 12px;
+            }
+
+            .product-name {
+                max-width: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">📊</div>
+                <h1>电商价格采集与对比工具</h1>
+            </div>
+            <p class="subtitle">支持京东、淘宝、拼多多主流平台 | 批量抓取 | 智能对比 | 性价比推荐</p>
+        </header>
+
+        <div class="search-box">
+            <form class="search-form" id="searchForm">
+                <div class="input-group">
+                    <input type="text" id="keyword" placeholder="输入商品关键词，如: iPhone 15, 小米手机, 运动鞋" required>
+                </div>
+                <div class="platforms">
+                    <span class="platform-label">平台:</span>
+                    <label class="platform-btn active" data-platform="jd">
+                        <span>🟠</span> 京东
+                    </label>
+                    <label class="platform-btn active" data-platform="taobao">
+                        <span>🔶</span> 淘宝
+                    </label>
+                    <label class="platform-btn active" data-platform="pinduoduo">
+                        <span>🟡</span> 拼多多
+                    </label>
+                </div>
+                <button type="submit" class="search-btn" id="searchBtn">开始采集</button>
+            </form>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <span>正在采集数据，请稍候...</span>
+        </div>
+
+        <div id="errorContainer"></div>
+
+        <div id="resultsContainer" style="display: none;">
+            <div class="stats-grid" id="statsGrid"></div>
+
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-title">📈 价格分布</div>
+                    <div class="chart-container" id="priceChart"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">🏪 平台商品分布</div>
+                    <div class="chart-container" id="platformChart"></div>
+                </div>
+            </div>
+
+            <div class="products-section">
+                <div class="section-header">
+                    <div class="section-title">
+                        <span>📋</span>
+                        <span>商品列表</span>
+                        <span id="productCount"></span>
+                    </div>
+                    <div class="sort-tabs">
+                        <button class="sort-tab active" data-sort="price">价格</button>
+                        <button class="sort-tab" data-sort="sales">销量</button>
+                        <button class="sort-tab" data-sort="value">性价比</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table class="products-table">
+                        <thead>
+                            <tr>
+                                <th>排名</th>
+                                <th>商品名称</th>
+                                <th>价格</th>
+                                <th>销量</th>
+                                <th>店铺</th>
+                                <th>评分</th>
+                                <th>平台</th>
+                                <th>链接</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="empty-state" id="emptyState">
+            <div class="empty-icon">🔍</div>
+            <div class="empty-title">输入关键词开始采集</div>
+            <p>支持京东、淘宝、拼多多平台的商品价格对比分析</p>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentData = null;
+        let currentSort = 'price';
+        let priceChart = null;
+        let platformChart = null;
+
+        // 平台按钮点击事件
+        document.querySelectorAll('.platform-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                btn.classList.toggle('active');
+            });
+        });
+
+        // 排序标签点击事件
+        document.querySelectorAll('.sort-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.sort-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentSort = tab.dataset.sort;
+                if (currentData) {
+                    renderProducts(currentData.products);
+                }
+            });
+        });
+
+        // 搜索表单提交
+        document.getElementById('searchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const keyword = document.getElementById('keyword').value.trim();
+            if (!keyword) return;
+
+            const platforms = Array.from(document.querySelectorAll('.platform-btn.active'))
+                .map(btn => btn.dataset.platform);
+
+            if (platforms.length === 0) {
+                showError('请至少选择一个平台');
+                return;
+            }
+
+            const searchBtn = document.getElementById('searchBtn');
+            const loading = document.getElementById('loading');
+
+            searchBtn.disabled = true;
+            loading.classList.add('active');
+            hideError();
+            document.getElementById('resultsContainer').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'none';
+
+            try {
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ keyword, platforms, pages: 2 })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    currentData = data;
+                    renderResults(data);
+                }
+            } catch (error) {
+                showError('网络请求失败: ' + error.message);
+            } finally {
+                searchBtn.disabled = false;
+                loading.classList.remove('active');
+            }
+        });
+
+        // 渲染结果
+        function renderResults(data) {
+            document.getElementById('resultsContainer').style.display = 'block';
+
+            const stats = data.statistics || {};
+            const products = data.products || [];
+
+            // 渲染统计卡片
+            renderStats(stats);
+
+            // 渲染图表
+            renderCharts(products, stats);
+
+            // 渲染商品列表
+            document.getElementById('productCount').textContent = `(${products.length}件)`;
+            renderProducts(products);
+        }
+
+        // 渲染统计卡片
+        function renderStats(stats) {
+            const grid = document.getElementById('statsGrid');
+            const priceRange = stats.price_range || { min: 0, max: 0, avg: 0 };
+            grid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-value">${stats.total_products || 0}</div>
+                    <div class="stat-label">商品总数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">¥${priceRange.min || 0}</div>
+                    <div class="stat-label">最低价</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">¥${priceRange.avg || 0}</div>
+                    <div class="stat-label">平均价</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">¥${priceRange.max || 0}</div>
+                    <div class="stat-label">最高价</div>
+                </div>
+            `;
+        }
+
+        // 渲染图表
+        function renderCharts(products, stats) {
+            // 价格分布直方图
+            const prices = products.map(p => p.price);
+            const minPrice = Math.min(...prices);
+            const maxPrice = Math.max(...prices);
+            const binCount = 10;
+            const binSize = (maxPrice - minPrice) / binCount || 1;
+
+            const priceBins = Array(binCount).fill(0);
+            const priceLabels = [];
+
+            for (let i = 0; i < binCount; i++) {
+                const start = minPrice + i * binSize;
+                const end = start + binSize;
+                priceLabels.push(`¥${Math.round(start)}-${Math.round(end)}`);
+                products.forEach(p => {
+                    if (p.price >= start && p.price < end) {
+                        priceBins[i]++;
+                    }
+                });
+            }
+
+            if (priceChart) {
+                priceChart.dispose();
+            }
+            priceChart = echarts.init(document.getElementById('priceChart'));
+            priceChart.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: priceLabels,
+                    axisLabel: { color: '#8888aa', rotate: 45 },
+                    axisLine: { lineStyle: { color: '#333' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: { color: '#8888aa' },
+                    axisLine: { lineStyle: { color: '#333' } },
+                    splitLine: { lineStyle: { color: '#222' } }
+                },
+                series: [{
+                    type: 'bar',
+                    data: priceBins,
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: '#6366f1' },
+                            { offset: 1, color: '#8b5cf6' }
+                        ])
+                    },
+                    barRadius: [4, 4, 0, 0]
+                }]
+            });
+
+            // 平台分布饼图
+            const platformCount = {};
+            products.forEach(p => {
+                platformCount[p.platform] = (platformCount[p.platform] || 0) + 1;
+            });
+
+            const platformData = Object.entries(platformCount).map(([name, value]) => ({
+                name: name.toUpperCase(),
+                value
+            }));
+
+            if (platformChart) {
+                platformChart.dispose();
+            }
+            platformChart = echarts.init(document.getElementById('platformChart'));
+            platformChart.setOption({
+                tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                legend: {
+                    orient: 'vertical',
+                    right: '5%',
+                    top: 'center',
+                    textStyle: { color: '#8888aa' }
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['35%', '50%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 8,
+                        borderColor: '#0a0a0f',
+                        borderWidth: 2
+                    },
+                    label: { show: false },
+                    emphasis: {
+                        label: { show: true, fontSize: 16, fontWeight: 'bold' }
+                    },
+                    data: platformData,
+                    color: ['#e1251b', '#ff5000', '#fcoo21']
+                }]
+            });
+
+            // 响应式
+            window.addEventListener('resize', () => {
+                priceChart && priceChart.resize();
+                platformChart && platformChart.resize();
+            });
+        }
+
+        // 渲染商品列表
+        function renderProducts(products) {
+            // 排序
+            let sortedProducts = [...products];
+            switch (currentSort) {
+                case 'price':
+                    sortedProducts.sort((a, b) => a.price - b.price);
+                    break;
+                case 'sales':
+                    sortedProducts.sort((a, b) => b.sales - a.sales);
+                    break;
+                case 'value':
+                    sortedProducts.sort((a, b) => b.value_score - a.value_score);
+                    break;
+            }
+
+            const tbody = document.getElementById('productsTableBody');
+            tbody.innerHTML = sortedProducts.map((p, i) => `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>
+                        <div class="product-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+                        ${p.discount > 0 ? `<span style="color: var(--success); font-size: 12px;">折扣: ${(p.discount * 100).toFixed(0)}%</span>` : ''}
+                    </td>
+                    <td>
+                        <span class="price">¥${p.price.toFixed(2)}</span>
+                        ${p.original_price ? `<span class="original-price">¥${p.original_price.toFixed(2)}</span>` : ''}
+                    </td>
+                    <td class="sales">${p.sales ? p.sales.toLocaleString() : '-'}</td>
+                    <td class="store-name">${escapeHtml(p.store_name)}</td>
+                    <td>
+                        <div class="rating">
+                            ${'<span class="star">★</span>'.repeat(Math.floor(p.store_rating))}
+                            <span>${p.store_rating.toFixed(1)}</span>
+                        </div>
+                    </td>
+                    <td><span class="platform-tag ${p.platform}">${p.platform.toUpperCase()}</span></td>
+                    <td>
+                        ${p.value_score > 100 ? '<span class="value-badge">⭐推荐</span>' : ''}
+                        <a href="${escapeHtml(p.url)}" target="_blank" class="product-link">查看</a>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 显示错误
+        function showError(message) {
+            const container = document.getElementById('errorContainer');
+            container.innerHTML = `<div class="error-message">${message}</div>`;
+        }
+
+        // 隐藏错误
+        function hideError() {
+            document.getElementById('errorContainer').innerHTML = '';
+        }
+
+        // 页面加载时获取示例数据
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const response = await fetch('/api/sample?keyword=iPhone 15');
+                const data = await response.json();
+                currentData = data;
+                renderResults(data);
+            } catch (error) {
+                console.error('Failed to load sample data:', error);
+            }
+        });
+    </script>
+</body>
+</html>
